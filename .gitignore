@@ -1,0 +1,5 @@
+boot.o
+kernel.elf
+kernel.o
+serial.o
+string.o
