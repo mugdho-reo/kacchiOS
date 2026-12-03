@@ -1,4 +1,5 @@
 /* kernel.c - Main kernel with null process */
+#include "process.h"
 #include "types.h"
 #include "serial.h"
 #include "string.h"
@@ -20,6 +21,25 @@ void kmain(void) {
     serial_puts("Hello from kacchiOS!\n");
     serial_puts("Running null process...\n\n");
     
+    process_init();
+
+    if (process_register_null() == 0)
+        {
+        serial_puts("[OK] Null Process registered\n");
+        }
+    else
+        {
+        serial_puts("[ERROR] Registration failed\n");
+        }
+
+    process_print_table();
+    process_test_pid();
+    process_test_lookup();
+    process_test_creation();
+    process_test_utilities();
+    process_test_faliures();
+    process_test_final();
+
     /* Main loop - the "null process" */
     while (1) {
         serial_puts("kacchiOS> ");
