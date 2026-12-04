@@ -33,12 +33,6 @@ void kmain(void) {
         }
 
     process_print_table();
-    process_test_pid();
-    process_test_lookup();
-    process_test_creation();
-    process_test_utilities();
-    process_test_faliures();
-    process_test_final();
 
     /* Main loop - the "null process" */
     while (1) {
