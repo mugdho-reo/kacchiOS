@@ -26,6 +26,7 @@ void process_init(void)
         process_table[i].stack_base = NULL;
         process_table[i].stack_size = 0;
         process_table[i].owns_stack = 0;
+	process_table[i].cleanup_pending = 0;
 
         for (j = 0; j < PROCESS_NAME_LENGTH; j++)
         {
@@ -71,6 +72,7 @@ int process_register_null(void)
                     (uint32_t)stack_bottom;
 
     p->owns_stack = 0;
+    p->cleanup_pending = 0;
     p->occupied = 1;
 
     return 0;
@@ -291,3 +293,74 @@ int process_print_info(uint32_t pid)
     return 0;
 }
 
+/* Retrieve a PCB for lifecycle operations */
+pcb_t *process_lookup_mut(uint32_t pid)
+{
+    uint32_t i;
+
+    for (i = 0; i < MAX_PROCESSES; i++)
+    {
+        if (process_table[i].occupied == 1 &&
+            process_table[i].pid == pid)
+        {
+            return &process_table[i];
+        }
+    }
+
+    return NULL;
+}
+
+
+/* Reclaim a terminated and released process slot */
+int process_reclaim(uint32_t pid)
+{
+    pcb_t *p;
+    uint32_t i;
+
+    /* Protect the Null Process */
+    if (pid == 0)
+    {
+        return -1;
+    }
+
+    p = process_lookup_mut(pid);
+
+    if (p == NULL)
+    {
+        return -1;
+    }
+
+    /* Only terminated processes can be reclaimed */
+    if (p->state != TERMINATED)
+    {
+        return -1;
+    }
+
+    /* Ensure resource cleanup is complete */
+    if (p->cleanup_pending != 0 ||
+        p->owns_stack != 0 ||
+        p->stack_base != NULL ||
+        p->stack_size != 0)
+    {
+        return -1;
+    }
+
+    /* Reset process information */
+    p->pid = 0;
+    p->state = TERMINATED;
+    p->entry = NULL;
+    p->stack_base = NULL;
+    p->stack_size = 0;
+    p->owns_stack = 0;
+    p->cleanup_pending = 0;
+
+    for (i = 0; i < PROCESS_NAME_LENGTH; i++)
+    {
+        p->name[i] = '\0';
+    }
+
+    /* Release the table slot */
+    p->occupied = 0;
+
+    return 0;
+}

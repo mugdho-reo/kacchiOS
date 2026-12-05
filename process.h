@@ -23,11 +23,12 @@ typedef struct {
     void *stack_base;
     size_t stack_size;
     uint8_t owns_stack;
+    uint8_t cleanup_pending;
 
 } pcb_t;
 
 void process_init(void);
-uint32_t process_count(void);\
+uint32_t process_count(void);
 
 int process_register_null(void);
 void process_print_table(void);
@@ -35,5 +36,7 @@ const pcb_t *process_lookup(uint32_t pid);
 const pcb_t *process_get_slot(uint32_t index);
 uint32_t process_count_state(process_state_t state);
 int process_print_info(uint32_t pid);
+pcb_t *process_lookup_mut(uint32_t pid);
+int process_reclaim(uint32_t pid);
 
 #endif
