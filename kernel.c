@@ -2,6 +2,7 @@
 #include "types.h"
 #include "serial.h"
 #include "string.h"
+#include "process_lifecycle.h"
 
 #define MAX_INPUT 128
 
@@ -20,6 +21,53 @@ void kmain(void) {
     serial_puts("Hello from kacchiOS!\n");
     serial_puts("Running null process...\n\n");
     
+    /* --- MODULE B TEST FIXTURE START --- */
+    serial_puts("\n--- RUNNING MODULE B TESTS ---\n");
+    lifecycle_init();
+    
+    // Simulate A creating a new process (PID 1) in READY state
+    process_table[1].pid = 1;
+    process_table[1].state = STATE_READY;
+    serial_puts("Mock created Worker PID 1 in READY state.\n");
+
+    // B-T2: Mock Dispatch (READY -> CURRENT)
+    serial_puts("\nTest 1: Scheduler dispatches PID 1\n");
+    if (lifecycle_request_transition(1, STATE_READY, STATE_CURRENT) == LIFECYCLE_OK) {
+        process_table[0].state = STATE_READY; // Null yields
+        current_pid = 1;
+        serial_puts("Success: PID 1 is now CURRENT, Null is READY.\n");
+    }
+
+    // B-T4: Invalid target / illegal transition
+    serial_puts("\nTest 2: Try illegal transition (CURRENT -> READY -> TERMINATED -> READY)\n");
+    lifecycle_terminate(1); // Terminate PID 1
+    if (lifecycle_request_transition(1, STATE_TERMINATED, STATE_READY) != LIFECYCLE_OK) {
+        serial_puts("Success: Correctly rejected TERMINATED -> READY.\n");
+    }
+
+    // B-T9: Protect Null
+    serial_puts("\nTest 3: Try terminating Null Process (PID 0)\n");
+    if (lifecycle_terminate(0) == LIFECYCLE_ERR_PROTECTED) {
+        serial_puts("Success: Correctly protected Null Process.\n");
+    }
+
+    // B-T3: Exit CURRENT safely
+    serial_puts("\nTest 4: Simulate CURRENT task exiting (Deferred Cleanup)\n");
+    process_table[2].pid = 2;
+    process_table[2].state = STATE_CURRENT; // Pretend PID 2 is running
+    current_pid = 2;
+    
+    lifecycle_terminate(2); 
+    serial_puts("(Scheduler switching back to Null...)\n");
+    process_table[0].state = STATE_CURRENT; // Switch back to Null
+    current_pid = 0;
+    
+    // Fake Scheduler calls B to cleanup PID 2
+    lifecycle_on_switch_away(2); 
+    
+    serial_puts("--- MODULE B TESTS COMPLETE ---\n\n");
+    // --- MODULE B TEST FIXTURE END ---
+
     /* Main loop - the "null process" */
     while (1) {
         serial_puts("kacchiOS> ");
