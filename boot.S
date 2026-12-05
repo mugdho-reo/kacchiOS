@@ -7,10 +7,12 @@
 
 .section .bss
 .align 16
-stack_bottom:
-    .skip 16384                     /* 16KB stack */
-stack_top:
+.global stack_bottom
+.global stack_top
 
+stack_bottom:
+	.skip 16384
+stack_top:
 .section .text
 .global start
 .extern kmain
